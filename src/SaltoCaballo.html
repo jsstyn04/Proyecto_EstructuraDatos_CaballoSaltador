@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Salto del Caballo - Visualización Interactiva</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --dark-wood: #3d2817;
+            --light-wood: #d4a574;
+            --dark-square: #917558;
+            --light-square: #e9d7bb;
+            --gold: #d4af37;
+            --deep-red: #8b0000;
+            --parchment: #f4e8d0;
+        }
+
+        body {
+            font-family: 'Cormorant Garamond', serif;
+            background: linear-gradient(135deg, #1a1410 0%, #3d2817 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--parchment);
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 3.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--gold) 0%, #f4d03f 50%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 4px 8px rgba(212, 175, 55, 0.3);
+            letter-spacing: 3px;
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            color: var(--light-wood);
+            letter-spacing: 2px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 3rem;
+            align-items: start;
+        }
+
+        .control-panel {
+            background: rgba(61, 40, 23, 0.6);
+            border: 2px solid var(--gold);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            min-width: 300px;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 0.8rem;
+            background: rgba(244, 232, 208, 0.1);
+            border: 2px solid var(--light-wood);
+            border-radius: 8px;
+            color: var(--parchment);
+            font-size: 1.1rem;
+            font-family: 'Cormorant Garamond', serif;
+            transition: all 0.3s ease;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--gold);
+            background: rgba(244, 232, 208, 0.2);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--gold) 0%, #b8941f 100%);
+            border: none;
+            border-radius: 10px;
+            color: var(--dark-wood);
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Cinzel', serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.4);
+            letter-spacing: 1px;
+            margin-top: 1rem;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .board-container {
+            perspective: 1000px;
+        }
+
+        .board-wrapper {
+            background: var(--dark-wood);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7),
+                        inset 0 0 30px rgba(0, 0, 0, 0.3);
+            border: 5px solid var(--gold);
+            position: relative;
+        }
+
+        .board-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 2px solid rgba(212, 175, 55, 0.3);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        #chessboard {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 2px;
+            background: var(--dark-wood);
+            padding: 2px;
+            width: 600px;
+            height: 600px;
+            position: relative;
+        }
+
+        .square {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .square.light {
+            background: var(--light-square);
+        }
+
+        .square.dark {
+            background: var(--dark-square);
+        }
+
+        .square:hover {
+            filter: brightness(1.1);
+            transform: scale(1.05);
+            z-index: 10;
+        }
+
+        .square .number {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: rgba(61, 40, 23, 0.7);
+            font-family: 'Cinzel', serif;
+            opacity: 0;
+            animation: fadeInNumber 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeInNumber {
+            to { opacity: 1; }
+        }
+
+        .square .knight {
+            font-size: 3rem;
+            opacity: 0;
+            animation: bounceIn 0.6s ease-out forwards;
+            filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.3));
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3) rotate(-20deg);
+            }
+            50% {
+                transform: scale(1.1) rotate(5deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .square.start .knight {
+            filter: drop-shadow(0 0 10px var(--gold)) drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.5));
+        }
+
+        .status-message {
+            text-align: center;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(61, 40, 23, 0.6);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--gold);
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status-message.error {
+            border-color: var(--deep-red);
+            color: #ff6b6b;
+        }
+
+        .status-message.success {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            font-size: 1.2rem;
+            color: var(--light-wood);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(212, 175, 55, 0.3);
+            border-top: 4px solid var(--gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 1rem auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: rgba(244, 232, 208, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .stats div {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .stats div:last-child {
+            border-bottom: none;
+        }
+
+        .stats label {
+            color: var(--light-wood);
+        }
+
+        .stats span {
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            #chessboard {
+                width: 100%;
+                max-width: 500px;
+                height: auto;
+                margin: 0 auto;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>El Salto del Caballo</h1>
+        <p class="subtitle">Problema del Recorrido del Caballo</p>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <h2 style="color: var(--gold); margin-bottom: 1.5rem; font-family: 'Cinzel', serif; font-size: 1.8rem;">Panel de Control</h2>
+                
+                <div class="input-group">
+                    <label>Posición Inicial del Caballo:</label>
+                    <div class="input-row">
+                        <div>
+                            <label style="font-size: 0.9rem;">Fila (1-8)</label>
+                            <input type="number" id="startRow" min="1" max="8" value="1">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.9rem;">Columna (1-8)</label>
+                            <input type="number" id="startCol" min="1" max="8" value="1">
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="solvePuzzle()">Resolver</button>
+                <button onclick="resetBoard()" style="background: linear-gradient(135deg, #666 0%, #444 100%); margin-top: 0.5rem;">Limpiar Tablero</button>
+
+                <div class="stats" id="stats" style="display: none;">
+                    <div>
+                        <label>Estado:</label>
+                        <span id="statusText">-</span>
+                    </div>
+                    <div>
+                        <label>Movimientos:</label>
+                        <span id="movesCount">0 / 64</span>
+                    </div>
+                    <div>
+                        <label>Tiempo:</label>
+                        <span id="solveTime">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="board-container">
+                <div class="board-wrapper">
+                    <div id="chessboard"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="message" class="status-message" style="display: none;"></div>
+    </div>
+
+    <script>
+        const N = 8;
+        const moves = [[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2],[1,-2],[2,-1]];
+
+        function initializeBoard() {
+            const board = document.getElementById('chessboard');
+            board.innerHTML = '';
+            
+            for (let i = 0; i < 64; i++) {
+                const square = document.createElement('div');
+                const row = Math.floor(i / 8);
+                const col = i % 8;
+                square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                square.dataset.row = row;
+                square.dataset.col = col;
+                board.appendChild(square);
+            }
+        }
+
+        function resetBoard() {
+            initializeBoard();
+            document.getElementById('message').style.display = 'none';
+            document.getElementById('stats').style.display = 'none';
+        }
+
+        function displaySolution(solution) {
+            const squares = document.querySelectorAll('.square');
+            
+            solution.forEach((pos, index) => {
+                const squareIndex = pos.row * 8 + pos.col;
+                const square = squares[squareIndex];
+                
+                setTimeout(() => {
+                    const number = document.createElement('div');
+                    number.className = 'number';
+                    number.textContent = index + 1;
+                    square.appendChild(number);
+
+                    const knight = document.createElement('div');
+                    knight.className = 'knight';
+                    knight.textContent = '♞';
+                    knight.style.color = index === 0 ? '#000' : 'rgba(100, 70, 50, 0.6)';
+                    knight.style.animationDelay = `${index * 0.02}s`;
+                    square.appendChild(knight);
+
+                    if (index === 0) {
+                        square.classList.add('start');
+                    }
+                }, index * 50);
+            });
+        }
+
+        function isValid(x, y, board) {
+            return x >= 0 && x < N && y >= 0 && y < N && board[x][y] === 0;
+        }
+
+        function countMoves(x, y, board) {
+            let count = 0;
+            for (let move of moves) {
+                const nx = x + move[0];
+                const ny = y + move[1];
+                if (isValid(nx, ny, board)) count++;
+            }
+            return count;
+        }
+
+        function solveKnightTour(startX, startY) {
+            const board = Array(N).fill(0).map(() => Array(N).fill(0));
+            const solution = [];
+            
+            function solve(x, y, moveCount) {
+                board[x][y] = moveCount;
+                solution.push({row: x, col: y});
+
+                if (moveCount === N * N) {
+                    return true;
+                }
+
+                // Warnsdorff's heuristic
+                const nextMoves = [];
+                for (let move of moves) {
+                    const nx = x + move[0];
+                    const ny = y + move[1];
+                    if (isValid(nx, ny, board)) {
+                        const accessibility = countMoves(nx, ny, board);
+                        nextMoves.push({x: nx, y: ny, accessibility});
+                    }
+                }
+
+                nextMoves.sort((a, b) => a.accessibility - b.accessibility);
+
+                for (let next of nextMoves) {
+                    if (solve(next.x, next.y, moveCount + 1)) {
+                        return true;
+                    }
+                }
+
+                board[x][y] = 0;
+                solution.pop();
+                return false;
+            }
+
+            const found = solve(startX, startY, 1);
+            return found ? solution : null;
+        }
+
+        async function solvePuzzle() {
+            const row = parseInt(document.getElementById('startRow').value) - 1;
+            const col = parseInt(document.getElementById('startCol').value) - 1;
+
+            if (row < 0 || row >= 8 || col < 0 || col >= 8) {
+                showMessage('Por favor ingresa valores válidos entre 1 y 8', 'error');
+                return;
+            }
+
+            resetBoard();
+            showMessage('Calculando solución...', 'loading');
+            document.getElementById('stats').style.display = 'block';
+            document.getElementById('statusText').textContent = 'Calculando...';
+            document.getElementById('movesCount').textContent = '0 / 64';
+            document.getElementById('solveTime').textContent = '-';
+
+            const startTime = performance.now();
+
+            // Use setTimeout to allow UI to update
+            setTimeout(() => {
+                const solution = solveKnightTour(row, col);
+                const endTime = performance.now();
+                const timeTaken = ((endTime - startTime) / 1000).toFixed(2);
+
+                if (solution) {
+                    displaySolution(solution);
+                    showMessage(`¡Solución encontrada! Recorrido completo de ${solution.length} movimientos.`, 'success');
+                    document.getElementById('statusText').textContent = 'Completado';
+                    document.getElementById('movesCount').textContent = `${solution.length} / 64`;
+                    document.getElementById('solveTime').textContent = `${timeTaken}s`;
+                } else {
+                    showMessage('No se encontró solución para esta posición inicial.', 'error');
+                    document.getElementById('statusText').textContent = 'Sin solución';
+                    document.getElementById('solveTime').textContent = `${timeTaken}s`;
+                }
+            }, 100);
+        }
+
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `status-message ${type}`;
+            message.style.display = 'block';
+
+            if (type === 'loading') {
+                const spinner = document.createElement('div');
+                spinner.className = 'spinner';
+                message.appendChild(document.createElement('br'));
+                message.appendChild(spinner);
+            }
+        }
+
+        // Initialize board on load
+        initializeBoard();
+    </script>
+</body>
+</html>
